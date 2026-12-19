@@ -4,6 +4,80 @@ All notable changes to safetybox are recorded here. The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 versions follow [Semantic Versioning](https://semver.org/).
 
+## [4.1.0] - 2026-12-19
+
+A dependency refresh. Six direct modules moved to newer releases, and
+one of them, age 1.4.0, now treats X25519 keys as legacy. No command,
+flag, JSON output, or on-disk format changed, so no migration is
+needed. No behavior a user can observe changed.
+
+### Security
+
+- age 1.4.0 marks X25519 keys as legacy because they are not
+  post-quantum. Its release notes warn that files encrypted to such
+  keys "could become retroactively decryptable in the future".
+  safetybox seals every value to an X25519 key, and 4.1.0 keeps that
+  key type.
+- What this exposes is a copy of the vault file. The vault holds the
+  sealed values, so whoever keeps a copy could decrypt them later,
+  once a quantum computer can break X25519. The passphrase guards the
+  identity file and adds nothing to the encryption of the values.
+  safetybox has no server and no network code of its own. The file
+  leaves the machine only when something copies it, such as a backup.
+- The identity file is a different case. It is sealed with a
+  passphrase through scrypt, and age 1.4.0 labels that encryption
+  post-quantum.
+- The key type stays because it is part of the on-disk format. A
+  post-quantum key changes the recipient stored in the vault, every
+  envelope, and the key in the identity file.
+  [sanctuary](https://github.com/samuel-stidham/sanctuary), the Rust
+  version, reads the same vault and identity file and uses X25519 keys
+  only. safetybox has no post-quantum key option, and `rekey`
+  generates another X25519 key.
+- safetybox prints no warning about this. The warning in the age
+  release notes comes from the `age` command, which safetybox never
+  runs. The age library safetybox links prints nothing.
+
+### Changed
+
+- Direct dependencies: `filippo.io/age` v1.3.2 to v1.4.0,
+  `modernc.org/sqlite` v1.62.0 to v1.64.0, `golang.org/x/sys` v0.50.0
+  to v0.51.0, `golang.org/x/term` v0.48.0 to v0.49.0,
+  `github.com/charmbracelet/lipgloss` v1.1.0 to v1.1.1, and
+  `github.com/charmbracelet/log` v1.0.0 to v1.0.1. No indirect module
+  changed, and none was added or removed.
+- age 1.4.0 reads and writes the same formats for safetybox. The
+  X25519 envelope, the scrypt-sealed identity file, and the scrypt
+  work factor are unchanged. A vault and identity from 4.0.3 work with
+  4.1.0, and the reverse also holds.
+- `modernc.org/sqlite` v1.64.0 keeps the bundled SQLite engine at
+  3.54.1 and changes the Go driver around it. The driver now scans
+  rows through a faster path on Go 1.27 and opens connections without
+  SQLite's connection mutex. It also sets SQLite's persistent flag on
+  the statement that `rekey` and `migrate` prepare. None of this
+  changes what safetybox stores or prints.
+- The driver also reads a zero-length BLOB as empty bytes, where it
+  read as nil before. safetybox never writes one. A vault edited to
+  hold one in place of an envelope is still refused by `get`, `rekey`,
+  and `migrate`. The error message is the same as in 4.0.3.
+- `modernc.org/libc` stays at v1.80.1 and `modernc.org/memory` at
+  v1.12.1. sqlite v1.64.0 is built against the same two versions as
+  v1.62.0, so the hold from 4.0.1 stands.
+- `golang.org/x/term` v0.49.0 only raises its `golang.org/x/sys`
+  requirement. `golang.org/x/sys` v0.51.0 changes none of the calls or
+  constants safetybox uses.
+- `github.com/charmbracelet/lipgloss` v1.1.1 and
+  `github.com/charmbracelet/log` v1.0.1 change no Go code. Each one
+  marks its module path deprecated and names a v2 module at
+  `charm.land` as the replacement. safetybox stays on the current
+  paths, so `go get` now reports both modules as deprecated.
+- `.golangci.yml` gains one exclusion. age 1.4.0 deprecates
+  `GenerateX25519Identity` and `ParseX25519Recipient`, which safetybox
+  calls to create a key and to parse the stored recipient. staticcheck
+  SA1019 is silenced for those two functions and still reports every
+  other deprecation. This is repository tooling and does not change
+  the shipped binary.
+
 ## [4.0.3] - 2026-11-19
 
 Five bug fixes, three of them with a security bearing. No command,

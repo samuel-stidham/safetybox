@@ -122,7 +122,7 @@ linters:
     # its justification in a comment beside it. Add nothing here without
     # one. There are no inline nolint comments, so a suppression is never
     # hidden at a call site. Production code answers to every linter,
-    # with the one G204 exception below.
+    # with the G204 and SA1019 exceptions below.
     # File-specific paths use the (^|/) prefix, not a leading ^, so they
     # match whether golangci-lint reports a repo-relative path or one
     # prefixed by the working directory. Running from a differently cased
@@ -186,6 +186,16 @@ linters:
         text: "G204"
         linters:
           - gosec
+      # SA1019 for two age functions only. age 1.4.0 deprecates
+      # GenerateX25519Identity and ParseX25519Recipient because X25519
+      # keys are not post-quantum. safetybox keeps X25519 keys. The key
+      # type is part of the vault and identity formats shared with
+      # sanctuary, so changing it is a format change. The rule covers
+      # production code and tests. SA1019 stays active for every other
+      # deprecation.
+      - text: '^SA1019: filippo\.io/age\.(GenerateX25519Identity|ParseX25519Recipient) is deprecated'
+        linters:
+          - staticcheck
 
 formatters:
   enable:
