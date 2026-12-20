@@ -22,8 +22,8 @@ needed. No behavior a user can observe changed.
   sealed values, so whoever keeps a copy could decrypt them later,
   once a quantum computer can break X25519. The passphrase guards the
   identity file and adds nothing to the encryption of the values.
-  safetybox has no server and no network code of its own. The file
-  leaves the machine only when something copies it, such as a backup.
+  safetybox has no server and no network code of its own. A backup of
+  the vault file is such a copy.
 - The identity file is a different case. It is sealed with a
   passphrase through scrypt, and age 1.4.0 labels that encryption
   post-quantum.
